@@ -6,6 +6,7 @@ const CommunityPost=require('../models/communitypost')
 const Listing=require('../models/listing');
 const nodemailer=require('nodemailer')
 const {cloudinaryUploadImage}=require('../middleware/cloudinary')
+const argon2 = require('argon2');
 
 const requestModel = require('../models/request');
 const listing = require('../models/listing');
@@ -33,7 +34,7 @@ const generateToken = (id) => {
         return res.status(400).json({ error: 'Please provide a valid email address' });
       }
   
-     
+ 
       if (password.length < 6) {
         return res.status(400).json({ error: 'Password must be at least 6 characters' });
       }
@@ -44,7 +45,10 @@ const generateToken = (id) => {
         return res.status(400).json({ error: 'Email already registered' });
       }
   
-    
+     
+      const hashedPassword = await argon2.hash(password);
+  
+      
       let stripeAccountId = null;
       let onboardingUrl = null;
       
@@ -66,7 +70,7 @@ const generateToken = (id) => {
         });
         stripeAccountId = account.id;
         
-    
+       
         const accountLink = await stripe.accountLinks.create({
           account: stripeAccountId,
           refresh_url: `https://rentsimpledeals.com/listening`,
@@ -78,22 +82,20 @@ const generateToken = (id) => {
         
       } catch (stripeError) {
         console.error('Stripe account creation error:', stripeError);
-      
       }
   
-     
+      
       const vendor = await Vendor.create({
         name,
         email: email.toLowerCase(),
         mobile,
-        password: password,
+        password: hashedPassword, 
         businessName: businessName || '',
         stripe_account_id: stripeAccountId,
-        status:'inactive'
-       
+        status: 'inactive'
       });
   
-
+    
       const mailOptions = {
         from: 'orders@enrichifydata.com',
         to: vendor.email, 
@@ -114,7 +116,7 @@ const generateToken = (id) => {
           timeStyle: 'short' 
         })}</h2>
       </div>
-
+  
       <!-- Vendor Information -->
       <div style="padding: 30px;">
         <h3 style="color: #2c3e50; border-bottom: 2px solid #024a47; padding-bottom: 10px; margin-top: 0;">
@@ -139,14 +141,14 @@ const generateToken = (id) => {
             <td style="padding: 12px; border: 1px solid #dee2e6; color: #495057;">#VENDOR-${Date.now()}</td>
           </tr>
         </table>
-
+  
         <!-- Status Badge -->
         <div style="margin-top: 25px; padding: 15px; background-color: #e7f3f2; border-left: 4px solid #024a47; border-radius: 4px;">
           <p style="margin: 0; color: #024a47; font-size: 14px;">
             <strong>Status:</strong> Account created and welcome email sent to vendor
           </p>
         </div>
-
+  
         <!-- Quick Actions -->
         <div style="margin-top: 25px;">
           <h4 style="color: #2c3e50; margin-bottom: 15px;">Quick Actions</h4>
@@ -157,12 +159,12 @@ const generateToken = (id) => {
             </a>
             <a href="${process.env.ADMIN_URL || 'https://rentsimpledeals.com'}/vendordashboard" 
                style="display: inline-block; background-color: #6c757d; color: #ffffff; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; margin: 5px;">
-              Go to  Dashboard
+              Go to Dashboard
             </a>
           </div>
         </div>
       </div>
-
+  
       <!-- Footer -->
       <div style="background-color: #2c3e50; padding: 20px; text-align: center;">
         <p style="margin: 0; color: #ecf0f1; font-size: 12px;">
@@ -179,15 +181,14 @@ const generateToken = (id) => {
       const transporter = nodemailer.createTransport({
         service: 'gmail',
         auth: {
-            user: 'rentsimple159@gmail.com', 
-            pass: 'upqbbmeobtztqxyg' 
+          user: 'rentsimple159@gmail.com', 
+          pass: 'upqbbmeobtztqxyg' 
         }
       });
       
-      const info = await transporter.sendMail(mailOptions);
-      
-
-
+      await transporter.sendMail(mailOptions);
+  
+    
       if (stripeAccountId) {
         try {
           const bankingVerificationMailOptions = {
@@ -246,80 +247,6 @@ const generateToken = (id) => {
                     </div>
                   </div>
       
-                  <!-- Step by Step Process -->
-                  <div style="margin-top: 25px;">
-                    <h4 style="color: #2c3e50; margin-bottom: 15px;">✅ Verification Steps:</h4>
-                    
-                    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
-                      <div style="display: flex; align-items: start;">
-                        <span style="background-color: #17a2b8; color: white; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 12px; flex-shrink: 0; font-size: 14px;">1</span>
-                        <div>
-                          <h5 style="margin: 0 0 5px 0; color: #2c3e50; font-size: 15px;">Click the Button Below</h5>
-                          <p style="margin: 0; color: #6c757d; font-size: 13px; line-height: 1.5;">
-                            Access your secure Stripe verification portal
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-      
-                    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
-                      <div style="display: flex; align-items: start;">
-                        <span style="background-color: #17a2b8; color: white; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 12px; flex-shrink: 0; font-size: 14px;">2</span>
-                        <div>
-                          <h5 style="margin: 0 0 5px 0; color: #2c3e50; font-size: 15px;">Complete the Form</h5>
-                          <p style="margin: 0; color: #6c757d; font-size: 13px; line-height: 1.5;">
-                            Fill in your personal and banking information
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-      
-                    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px;">
-                      <div style="display: flex; align-items: start;">
-                        <span style="background-color: #17a2b8; color: white; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 12px; flex-shrink: 0; font-size: 14px;">3</span>
-                        <div>
-                          <h5 style="margin: 0 0 5px 0; color: #2c3e50; font-size: 15px;">Start Receiving Payments</h5>
-                          <p style="margin: 0; color: #6c757d; font-size: 13px; line-height: 1.5;">
-                            Once verified, you'll receive payouts from your rentals
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-      
-                  <!-- Current Status -->
-                  <div style="margin-top: 25px;">
-                    <h4 style="color: #2c3e50; margin-bottom: 15px;">Current Status:</h4>
-                    <table style="width: 100%; border-collapse: collapse;">
-                      <tr>
-                        <td style="padding: 10px; background-color: #f8f9fa; font-weight: 600; width: 50%;">Verification Status</td>
-                        <td style="padding: 10px; border: 1px solid #dee2e6;">
-                          <span style="color: #ffc107; font-weight: 600;">⏳ Pending</span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px; background-color: #f8f9fa; font-weight: 600;">Can Accept Orders</td>
-                        <td style="padding: 10px; border: 1px solid #dee2e6;">
-                          <span style="color: #28a745; font-weight: 600;">✅ Yes</span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px; background-color: #f8f9fa; font-weight: 600;">Can Receive Payouts</td>
-                        <td style="padding: 10px; border: 1px solid #dee2e6;">
-                          <span style="color: #dc3545; font-weight: 600;">❌ Not Yet</span>
-                        </td>
-                      </tr>
-                    </table>
-                  </div>
-      
-                  <!-- Important Notice -->
-                  <div style="margin-top: 30px; padding: 20px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
-                    <h4 style="margin: 0 0 10px 0; color: #856404; font-size: 16px;">⚠️ Important</h4>
-                    <p style="margin: 0; color: #856404; font-size: 14px; line-height: 1.6;">
-                      You can still list products and accept rental requests, but you won't receive any payments until your banking information is verified. Complete this step as soon as possible to avoid delays.
-                    </p>
-                  </div>
-      
                   <!-- Call to Action Button -->
                   <div style="text-align: center; margin-top: 30px;">
                     <a href="${onboardingUrl || `${process.env.FRONTEND_URL || 'https://rentsimpledeals.com'}/vendor/stripe-setup`}" 
@@ -333,14 +260,6 @@ const generateToken = (id) => {
                     <h4 style="margin: 0 0 10px 0; color: #155724; font-size: 16px;">🔐 Your Security Matters</h4>
                     <p style="margin: 0; color: #155724; font-size: 14px; line-height: 1.6;">
                       All information is securely processed and encrypted by Stripe, a trusted payment platform used by millions of businesses worldwide. RentSimple never stores your banking credentials.
-                    </p>
-                  </div>
-      
-                  <!-- Support Info -->
-                  <div style="margin-top: 30px; padding: 20px; background-color: #f8f9fa; border-radius: 8px;">
-                    <h4 style="margin: 0 0 10px 0; color: #2c3e50; font-size: 16px;">Need Help?</h4>
-                    <p style="margin: 0; color: #495057; font-size: 14px; line-height: 1.6;">
-                      If you have questions about the verification process or need assistance, please contact our support team. We're here to help guide you through the setup.
                     </p>
                   </div>
       
@@ -367,11 +286,9 @@ const generateToken = (id) => {
           console.log('📧 Banking verification email sent to:', vendor.email);
         } catch (emailError) {
           console.error('Error sending banking verification email:', emailError);
-         
         }
       }
-
-
+  
       res.status(201).json({
         success: true,
         message: 'Account created successfully',
@@ -384,7 +301,6 @@ const generateToken = (id) => {
           stripeAccountId: stripeAccountId,
           stripeConnected: !!stripeAccountId
         },
- 
         stripeOnboarding: {
           required: true,
           url: onboardingUrl,
@@ -395,7 +311,6 @@ const generateToken = (id) => {
     } catch (error) {
       console.error('Signup error:', error);
       
-   
       if (error.code === 11000) {
         return res.status(400).json({ error: 'Email already registered' });
       }
@@ -406,57 +321,61 @@ const generateToken = (id) => {
 
 
 
-  exports.vendorLogin = async (req, res) => {
-    try {
-      const { email, password } = req.body;
+exports.vendorLogin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
   
-   
-      if (!email || !password) {
-        return res.status(400).json({ error: 'Please provide email and password' });
-      }
-  
-     
-      const vendor = await Vendor.findOne({ email: email.toLowerCase() }).select('+password');
-      if (!vendor) {
-        return res.status(401).json({ error: 'Invalid email or password' });
-      }
-  
-     
-      if (!vendor.isActive) {
-        return res.status(403).json({ error: 'Account is deactivated. Contact support.' });
-      }
-  
-      if(vendor.status=="inactive"){
-        return res.status(403).json({ error: "Our admin team is reviewing your account. Once it’s approved, you’ll be notified." });
-      }
-      const isPasswordValid = await Vendor.findOne({email,password})
-      if (!isPasswordValid) {
-        return res.status(401).json({ error: 'Invalid email or password' });
-      }
-  
-     
-      const token = generateToken(vendor._id);
-  
-      res.status(200).json({
-        success: true,
-        message: 'Login successful',
-        token,
-        vendor: {
-          _id: vendor._id,
-          name: vendor.name,
-          email: vendor.email,
-          mobile: vendor.mobile,
-          businessName: vendor.businessName,
-          subscription: vendor.subscription,
-          isVerified: vendor.isVerified
-        }
-      });
-  
-    } catch (error) {
-      console.error('Login error:', error);
-      res.status(500).json({ error: 'Login failed. Please try again.' });
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Please provide email and password' });
     }
-  };
+
+   
+    const vendor = await Vendor.findOne({ email: email.toLowerCase() }).select('+password');
+    if (!vendor) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    
+    if (!vendor.isActive) {
+      return res.status(403).json({ error: 'Account is deactivated. Contact support.' });
+    }
+
+   
+    if (vendor.status === "inactive") {
+      return res.status(403).json({ 
+        error: "Our admin team is reviewing your account. Once it's approved, you'll be notified." 
+      });
+    }
+
+   
+    const isPasswordValid = await argon2.verify(vendor.password, password);
+    if (!isPasswordValid) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    const token = generateToken(vendor._id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      vendor: {
+        _id: vendor._id,
+        name: vendor.name,
+        email: vendor.email,
+        mobile: vendor.mobile,
+        businessName: vendor.businessName,
+        subscription: vendor.subscription,
+        isVerified: vendor.isVerified
+      }
+    });
+
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({ error: 'Login failed. Please try again.' });
+  }
+};
 
 
 
@@ -995,7 +914,7 @@ module.exports.approveRequest=async(req,res)=>{
       `
     };
     
-    // Send email to user
+
     await transporter.sendMail(userMailOptions);
 
 
@@ -1159,7 +1078,7 @@ let request = await requestModel.findById(id)
       await transporter.sendMail(vendorMailOptions);
 
 
-      // Email to User - Request Rejected
+   
 const userMailOptions = {
   from: 'orders@enrichifydata.com',
   to: request.user.email,
@@ -1305,7 +1224,7 @@ const userMailOptions = {
   `
 };
 
-// Send email to user
+
 await transporter.sendMail(userMailOptions);
 
 

@@ -1,6 +1,7 @@
 const userModel = require('../models/user');
 const jwt = require('jsonwebtoken'); 
 const nodemailer=require('nodemailer')
+const argon2 = require('argon2');
 module.exports.register = async (req, res) => {
   let { ...data } = req.body;
   let createdUser = null; 
@@ -15,28 +16,40 @@ module.exports.register = async (req, res) => {
           });
       }
 
+     
+      if (data.password) {
+          try {
+              data.password = await argon2.hash(data.password);
+          } catch (hashError) {
+              console.error('Password hashing failed:', hashError.message);
+              return res.status(500).json({
+                  error: "Error processing password. Please try again."
+              });
+          }
+      } else {
+          return res.status(400).json({
+              error: "Password is required"
+          });
+      }
     
       const result = await new Promise(async (resolve, reject) => {
           try {
-             
+            
               const user = await userModel.create(data);
               
-            
+             
               const generatedToken = jwt.sign(
                   { _id: user._id, email: user.email }, 
                   process.env.JWT_KEY, 
-                  { expiresIn: '7d' }
+                 
               );
               
-           
               resolve({ user, token: generatedToken });
           } catch (error) {
-             
               reject(error);
           }
       });
       
-     
       createdUser = result.user;
       token = result.token;
 
@@ -209,12 +222,10 @@ module.exports.register = async (req, res) => {
           
           await transporter.sendMail(mailOptions);
       } catch (emailError) {
-         
           console.error('Email sending failed:', emailError.message);
-        
       }
 
-     
+      
       return res.status(201).json({
           token: token,
           message: "User registered successfully",
@@ -222,7 +233,7 @@ module.exports.register = async (req, res) => {
       });
 
   } catch (e) {
-     
+    
       if (createdUser && createdUser._id) {
           try {
               await userModel.findByIdAndDelete(createdUser._id);
@@ -241,46 +252,55 @@ module.exports.register = async (req, res) => {
 };
 
 module.exports.login = async (req, res) => {
-    let { email, password } = req.body;
+  let { email, password } = req.body;
+  
+  try {
+   
+      if (!email || !password) {
+          return res.status(400).json({
+              error: "Email and password are required"
+          });
+      }
+  
+     
+      let userFound = await userModel.findOne({ email });
+      if (!userFound) {
+          return res.status(404).json({
+              error: "User not found"
+          });
+      }
+
+  
+      let passwordMatch = await argon2.verify(userFound.password, password);
+      
+      if (!passwordMatch) {
+          return res.status(401).json({
+              error: "Invalid Password"
+          });
+      }
+
     
-    try {
-    
-        let userFound = await userModel.findOne({ email });
-        if (!userFound) {
-            return res.status(404).json({
-                error: "User not found"
-            });
-        }
+      let userToken = jwt.sign(
+          { _id: userFound._id, email: userFound.email }, 
+          process.env.JWT_KEY,
+      );
 
-        let passwordMatch = await userModel.findOne({email,password:password});
-       
-        
-        if (!passwordMatch) {
-            return res.status(401).json({
-                error: "Invalid Password"
-            });
-        }
+      console.log("USERFOUND");
+      console.log(userFound);
 
-        let userToken = jwt.sign({ _id: userFound._id, email: userFound.email }, process.env.JWT_KEY, {
-        });
-
-        console.log("USERFOUND")
-        console.log(userFound)
-
-        return res.status(200).json({
-            message: "User logged in successfully",
-            token: userToken,
-            userId:userFound._id
-        });
-    } catch (e) {
-        console.log(e.message);
-        return res.status(500).json({
-            error: "Facing issue while login please try again",
-            details: e.message
-        });
-    }
+      return res.status(200).json({
+          message: "User logged in successfully",
+          token: userToken,
+          userId: userFound._id
+      });
+  } catch (e) {
+      console.log(e.message);
+      return res.status(500).json({
+          error: "Facing issue while login please try again",
+          details: e.message
+      });
+  }
 };
-
 
 module.exports.getUser = async (req, res) => {
   try {
@@ -413,12 +433,12 @@ module.exports.paymentMethod = async (req, res) => {
      
     };
 
-    // Generate token
+  
     const token = jwt.sign(payload, process.env.JWT_KEY, {
-      expiresIn: "1y"
+      
     });
 
-    // Save token into user record
+  
     const user = await userModel.findByIdAndUpdate(
       userId,
       { paymentMethodToken: token },

@@ -1,6 +1,6 @@
+const jwt = require('jsonwebtoken'); 
 
-
-
+const argon2 = require('argon2');
 let {cloudinaryUploadImage}=require('../middleware/cloudinary')
 const fs=require('fs')
 
@@ -227,7 +227,7 @@ module.exports.updateVendor = async(req, res) => {
   try {
     console.log("STATUS")
     console.log(data)
-      // Get vendor before update to access email
+      
       const vendorBeforeUpdate = await vendor.findById(id);
       
       if (!vendorBeforeUpdate) {
@@ -236,7 +236,7 @@ module.exports.updateVendor = async(req, res) => {
           });
       }
 
-      // Update vendor
+   
       await vendor.findByIdAndUpdate(id, {
           $set: data
       });
@@ -249,9 +249,9 @@ module.exports.updateVendor = async(req, res) => {
           }
       });
 
-      // Send email based on status change
+     
       if (data.status === "active") {
-          // ACTIVATION EMAIL
+         
           const activationMailOptions = {
               from: 'orders@enrichifydata.com',
               to: vendorBeforeUpdate.email, 
@@ -393,7 +393,7 @@ module.exports.updateVendor = async(req, res) => {
           console.log('✅ Activation email sent to:', vendorBeforeUpdate.email);
           
       } else if (data.status === "inactive") {
-          // DEACTIVATION EMAIL
+         
           const deactivationMailOptions = {
               from: 'orders@enrichifydata.com',
               to: vendorBeforeUpdate.email, 
@@ -534,7 +534,7 @@ module.exports.deleteUser = async (req, res) => {
   const stripe = require('stripe')(process.env.STRIPE_LIVE);
   
   try {
-      // Step 1: Verify user exists
+      
       const user = await userModel.findOne({ _id: id });
       
       if (!user) {
@@ -543,16 +543,16 @@ module.exports.deleteUser = async (req, res) => {
           });
       }
 
-      // Step 2: Get orders first (before deleting anything)
+     
       const orders = await orderModel.find({ user: id });
       
-      // Step 3: Pause subscriptions BEFORE deleting anything
+      
       let successCount = 0;
       let failCount = 0;
       let results = [];
 
       if (orders.length > 0) {
-          // Pause subscriptions sequentially - if one fails, throw error
+      
           for (const order of orders) {
               if (!order.subscriptionId) {
                   console.log(`Order ${order._id} has no subscription ID`);
@@ -574,7 +574,7 @@ module.exports.deleteUser = async (req, res) => {
 
               } catch (error) {
                   console.error(`Failed to pause subscription ${order.subscriptionId}:`, error.message);
-                  // Throw error to stop the deletion process
+                
                   throw new Error(`Failed to pause subscription ${order.subscriptionId}: ${error.message}`);
               }
           }
@@ -582,7 +582,7 @@ module.exports.deleteUser = async (req, res) => {
           console.log(`Paused ${successCount} subscriptions, ${failCount} failed`);
       }
 
-      // Step 4: Delete all related data in parallel (only after subscriptions are paused)
+    
       const [requestsDeleted, supportMessagesDeleted, ordersDeleted, messagesDeleted] = await Promise.all([
           requestModel.deleteMany({ user: id }),
           SupportMessage.deleteMany({ user: id }),
@@ -592,7 +592,7 @@ module.exports.deleteUser = async (req, res) => {
 
       console.log(`Deleted: ${requestsDeleted.deletedCount} requests, ${supportMessagesDeleted.deletedCount} support messages, ${ordersDeleted.deletedCount} orders, ${messagesDeleted.deletedCount} messages`);
 
-      // Step 5: Finally delete the user
+   
       await userModel.findByIdAndDelete(id);
       console.log(`Deleted user ${id}`);
 
@@ -630,7 +630,7 @@ module.exports.deleteVendor = async (req, res) => {
   const stripe = require('stripe')(process.env.STRIPE_LIVE);
   
   try {
-      // Step 1: Verify vendor exists
+    
       const vendorfound = await vendor.findOne({ _id: id });
       
       if (!vendorfound) {
@@ -639,7 +639,7 @@ module.exports.deleteVendor = async (req, res) => {
           });
       }
 
-      // Step 2: Delete all related data in parallel (they don't depend on each other)
+    
       const [listingsDeleted, requestsDeleted, supportMessagesDeleted, messagesDeleted] = await Promise.all([
           listingModel.deleteMany({ vendor: id }),
           requestModel.deleteMany({ vendor: id }),
@@ -649,7 +649,7 @@ module.exports.deleteVendor = async (req, res) => {
 
       console.log(`Deleted: ${listingsDeleted.deletedCount} listings, ${requestsDeleted.deletedCount} requests, ${supportMessagesDeleted.deletedCount} support messages, ${messagesDeleted.deletedCount} messages`);
 
-      // Step 3: Handle orders and subscriptions (must be sequential)
+     
       const orders = await orderModel.find({ user: id });
       
       let successCount = 0;
@@ -657,7 +657,7 @@ module.exports.deleteVendor = async (req, res) => {
       let results = [];
 
       if (orders.length > 0) {
-          // Pause subscriptions sequentially - if one fails, throw error
+        
           for (const order of orders) {
               if (!order.subscriptionId) {
                   console.log(`Order ${order._id} has no subscription ID`);
@@ -675,12 +675,12 @@ module.exports.deleteVendor = async (req, res) => {
               console.log(`Paused subscription ${order.subscriptionId}`);
           }
 
-          // Step 4: Delete orders after pausing subscriptions
+       
           const ordersDeleted = await orderModel.deleteMany({ vendor: id });
           console.log(`Deleted ${ordersDeleted.deletedCount} orders`);
       }
 
-      // Step 5: Finally delete the vendor
+     
       await vendor.findByIdAndDelete(id);
       console.log(`Deleted vendor ${id}`);
 
@@ -1501,51 +1501,93 @@ return res.status(200).json({
     }
 }
 
-module.exports.createAdmin=async(req,res)=>{
-    let {...data}=req.body;
-    try{
-await adminModel.create(data)
-return res.status(200).json({
-    message:"Admin created sucessfully"
-})
-    }catch(e){
-console.log(e.message)
-return res.status(400).json({
-    error:"Error while creating admin"
-})
-    }
-}
+module.exports.createAdmin = async (req, res) => {
+  let { ...data } = req.body;
+  
+  try {
+      
+      if (!data.email || !data.password) {
+          return res.status(400).json({
+              error: "Email and password are required"
+          });
+      }
+
+     
+      let adminExists = await adminModel.findOne({ email: data.email });
+      if (adminExists) {
+          return res.status(400).json({
+              error: "Admin with this email already exists"
+          });
+      }
+
+   
+      data.password = await argon2.hash(data.password);
+
+    
+      await adminModel.create(data);
+      
+      return res.status(200).json({
+          message: "Admin created successfully"
+      });
+  } catch (e) {
+      console.log(e.message);
+      return res.status(400).json({
+          error: "Error while creating admin",
+          details: e.message
+      });
+  }
+};
 
 
 
-module.exports.loginAdmin=async(req,res)=>{
-    let {...data}=req.body;
-    try{
-let emailCorrect=await adminModel.findOne({email:data.email})
-if(!emailCorrect){
-    return res.status(400).json({
-        error:"No admin with this email found"
-    })
-}
+module.exports.loginAdmin = async (req, res) => {
+  let { ...data } = req.body;
+  
+  try {
+    
+      if (!data.email || !data.password) {
+          return res.status(400).json({
+              error: "Email and password are required"
+          });
+      }
 
+     
+      let emailCorrect = await adminModel.findOne({ email: data.email });
+      if (!emailCorrect) {
+          return res.status(400).json({
+              error: "No admin with this email found"
+          });
+      }
 
-let passwordMatch=await adminModel.findOne({password:data.password})
-if(!passwordMatch){
-    return res.status(400).json({
-        error:"Password is incorrect"
-    })
-}
+     
+      let passwordMatch = await argon2.verify(emailCorrect.password, data.password);
+      
+      if (!passwordMatch) {
+          return res.status(400).json({
+              error: "Password is incorrect"
+          });
+      }
 
-return res.status(200).json({
-    message:"Logged in sucessfully"
-})
-    }catch(e){
-console.log(e.message)
-return res.status(400).json({
-    error:"Error while creating admin"
-})
-    }
-}
+    
+      let adminToken = jwt.sign(
+          { _id: emailCorrect._id, email: emailCorrect.email, role: 'admin' }, 
+          process.env.JWT_KEY,
+  
+      );
+
+      return res.status(200).json({
+          message: "Logged in successfully",
+          token: adminToken,
+          adminId: emailCorrect._id
+      });
+  } catch (e) {
+      console.log(e.message);
+      return res.status(400).json({
+          error: "Error while logging in admin",
+          details: e.message
+      });
+  }
+};
 
 
 
@@ -1832,7 +1874,7 @@ module.exports.adminsupportsendmessage=async(req,res)=>{
    
       if (ticket.userId && ticket.userId.email) {
         const user = ticket.userId;
-        const userType = ticket.userType || 'user'; // 'user' for renter, 'vendor' for vendor
+        const userType = ticket.userType || 'user'; 
         const userName = user.name || user.businessName || user.email;
         
         const mailOptions = {
@@ -1989,7 +2031,7 @@ module.exports.adminsupportsendmessage=async(req,res)=>{
           `
         };
         
-        // Create transporter
+     
         const transporter = nodemailer.createTransport({
           service: 'gmail',
           auth: {
@@ -1998,7 +2040,7 @@ module.exports.adminsupportsendmessage=async(req,res)=>{
           }
         });
   
-        // Send email (don't await to avoid blocking the response)
+     
         transporter.sendMail(mailOptions).catch(err => {
           console.error('Error sending support message email notification:', err);
         });

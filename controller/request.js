@@ -29,7 +29,7 @@ const newRequest = await requestModel.create({
   pickUpAddress
 })
 
-// Populate the request with listing and user details
+
 const populatedRequest = await requestModel.findById(newRequest._id)
   .populate('listing')
   .populate('user', 'name email phone');
@@ -532,10 +532,10 @@ module.exports.rejectOffer = async(req, res) => {
           });
       }
     
-      // Update the request status
+      
       const lastRequest = await requestModel
       .findOne({ listing: id.toString() })
-      .sort({ _id: -1 }); // get the latest one
+      .sort({ _id: -1 }); 
     
     const updateResult = await requestModel.updateOne(
       { _id: lastRequest._id },
@@ -554,8 +554,7 @@ module.exports.rejectOffer = async(req, res) => {
       }
     })
   
-      
-      // Send email to vendor
+     
       if (request.vendor && request.vendor.email) {
           const mailOptions = {
               from: 'orders@enrichifydata.com',
@@ -1148,10 +1147,10 @@ module.exports.approveOfferByUser = async(req, res) => {
     
     const subscriptionItems = [{ price: subscriptionPrice.id }];
 
-// Add warranty as recurring fee if listing has it
+
 if (request.listing.powerType === 'Warranty' && warrantyFeeToCharge > 0) {
   const warrantyPrice = await stripe.prices.create({
-    unit_amount: Math.round(warrantyFeeToCharge * 100), // $15 = 1500 cents
+    unit_amount: Math.round(warrantyFeeToCharge * 100),
     currency: 'usd',
     recurring: { interval: 'month' },
     product_data: {
@@ -1213,7 +1212,7 @@ if (request.listing.powerType === 'Warranty' && warrantyFeeToCharge > 0) {
         platformFee: (platformFeeCents / 100).toString(),
         vendorPayout: (vendorPayoutCents / 100).toString(),
         transferStatus: 'pending',
-        hasWarranty: (request.listing.powerType === 'Warranty').toString(), // NEW
+        hasWarranty: (request.listing.powerType === 'Warranty').toString(),
     warrantyFee: warrantyFeeToCharge.toString() 
       }
     },{
