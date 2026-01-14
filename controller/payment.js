@@ -126,7 +126,7 @@
     service: 'gmail',
     auth: {
       user: 'rentsimple159@gmail.com', 
-      pass: 'upqbbmeobtztqxyg' 
+      pass: 'hfxiijdonfzfgmhp' 
     }
   });
 
@@ -1037,7 +1037,7 @@ module.exports.updatePaymentMethod = async(req, res) => {
               service: 'gmail',
               auth: {
                 user: 'rentsimple159@gmail.com', 
-                pass: 'upqbbmeobtztqxyg' 
+                pass: 'hfxiijdonfzfgmhp' 
               }
             });
             
@@ -1202,7 +1202,7 @@ module.exports.updatePaymentMethod = async(req, res) => {
           service: 'gmail',
           auth: {
             user: 'rentsimple159@gmail.com', 
-            pass: 'upqbbmeobtztqxyg' 
+            pass: 'hfxiijdonfzfgmhp' 
           }
         });
     
@@ -1357,7 +1357,7 @@ module.exports.updatePaymentMethod = async(req, res) => {
           service: 'gmail',
           auth: {
             user: 'rentsimple159@gmail.com', 
-            pass: 'upqbbmeobtztqxyg' 
+            pass: 'hfxiijdonfzfgmhp' 
           }
         });
     
@@ -1517,7 +1517,7 @@ module.exports.updatePaymentMethod = async(req, res) => {
           service: 'gmail',
           auth: {
             user: 'rentsimple159@gmail.com', 
-            pass: 'upqbbmeobtztqxyg' 
+            pass: 'hfxiijdonfzfgmhp' 
           }
         });
     

@@ -182,7 +182,7 @@ const generateToken = (id) => {
         service: 'gmail',
         auth: {
           user: 'rentsimple159@gmail.com', 
-          pass: 'upqbbmeobtztqxyg' 
+          pass: 'hfxiijdonfzfgmhp' 
         }
       });
       
@@ -785,7 +785,7 @@ module.exports.approveRequest=async(req,res)=>{
       service: 'gmail',
       auth: {
         user: 'rentsimple159@gmail.com', 
-        pass: 'upqbbmeobtztqxyg' 
+        pass: 'hfxiijdonfzfgmhp' 
       }
     });
 
@@ -1071,7 +1071,7 @@ let request = await requestModel.findById(id)
         service: 'gmail',
         auth: {
           user: 'rentsimple159@gmail.com', 
-          pass: 'upqbbmeobtztqxyg' 
+          pass: 'hfxiijdonfzfgmhp' 
         }
       });
 
