@@ -11,6 +11,7 @@ const argon2 = require('argon2');
 const requestModel = require('../models/request');
 const listing = require('../models/listing');
 
+
 const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_KEY || 'your-secret-key-here-change-in-production', {
 
@@ -401,54 +402,50 @@ return res.status(200).json({
 
 
 
-  exports.resetPassword = async (req, res) => {
-    try {
-      const { email, password } = req.body;
-  
-    
-      if (!email || !password) {
-        return res.status(400).json({ error: 'Please provide email and new password' });
-      }
-  
-     
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        return res.status(400).json({ error: 'Please provide a valid email address' });
-      }
-  
-     
-      if (password.length < 6) {
-        return res.status(400).json({ error: 'Password must be at least 6 characters' });
-      }
-  
+  exports.resetPassword = async (req, res) => { 
+    try { 
+      const { email, password } = req.body; 
    
-      const vendor = await Vendor.findOne({ email: email.toLowerCase() });
-      if (!vendor) {
-        return res.status(404).json({ error: 'No account found with this email address' });
-      }
-  
-      if (!vendor.isActive) {
-        return res.status(403).json({ error: 'Account is deactivated. Contact support.' });
-      }
-  
-     vendor.password=password
-      
-      vendor.resetPasswordToken = undefined;
-      vendor.resetPasswordExpire = undefined;
-  
-      await vendor.save();
-  
-      res.status(200).json({
-        success: true,
-        message: 'Password reset successful. You can now login with your new password.'
-      });
-  
-    } catch (error) {
-      console.error('Reset password error:', error);
-      res.status(500).json({ error: 'Failed to reset password. Please try again.' });
-    }
-  };
-
+      if (!email || !password) { 
+        return res.status(400).json({ error: 'Please provide email and new password' }); 
+      } 
+   
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; 
+      if (!emailRegex.test(email)) { 
+        return res.status(400).json({ error: 'Please provide a valid email address' }); 
+      } 
+   
+      if (password.length < 6) { 
+        return res.status(400).json({ error: 'Password must be at least 6 characters' }); 
+      } 
+   
+      const vendor = await Vendor.findOne({ email: email.toLowerCase() }); 
+      if (!vendor) { 
+        return res.status(404).json({ error: 'No account found with this email address' }); 
+      } 
+   
+      if (!vendor.isActive) { 
+        return res.status(403).json({ error: 'Account is deactivated. Contact support.' }); 
+      } 
+   
+      // ✅ HASH THE PASSWORD BEFORE SAVING
+      vendor.password = await argon2.hash(password);
+       
+      vendor.resetPasswordToken = undefined; 
+      vendor.resetPasswordExpire = undefined; 
+   
+      await vendor.save(); 
+   
+      res.status(200).json({ 
+        success: true, 
+        message: 'Password reset successful. You can now login with your new password.' 
+      }); 
+   
+    } catch (error) { 
+      console.error('Reset password error:', error); 
+      res.status(500).json({ error: 'Failed to reset password. Please try again.' }); 
+    } 
+};
 
 
 

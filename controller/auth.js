@@ -271,8 +271,7 @@ module.exports.login = async (req, res) => {
       }
 
   
-      let passwordMatch = await argon2.verify(userFound.password, password);
-      
+let passwordMatch = await argon2.verify(userFound.password, password);
       if (!passwordMatch) {
           return res.status(401).json({
               error: "Invalid Password"
@@ -336,35 +335,57 @@ module.exports.getUser = async (req, res) => {
   }
 };
 
+module.exports.resetPassword = async (req, res) => {
+  let { email, newPassword } = req.body;
 
-module.exports.resetPassword=async(req,res)=>{
-    let {email,newPassword}=req.body;
-  let password=newPassword
+  try {
+      // Validate input
+      if (!email || !newPassword) {
+          return res.status(400).json({
+              error: "Email and new password are required"
+          });
+      }
 
-    try{
+      // Validate password length
+      if (newPassword.length < 6) {
+          return res.status(400).json({
+              error: "Password must be at least 6 characters"
+          });
+      }
 
-        let userFound=await userModel.findOne({email})
-        if(!userFound){
-return res.status(400).json({
-    error:"No user found with this email"
-})
-        }
-        let user=await userModel.updateOne({email},{
-            $set:{
-                password
-            }
-        })
-        return res.status(200).json({
-            message:"Password updated sucessfully"
-        })
-            }catch(e){
-                console.log(e.message);
-                return res.status(500).json({
-                    error: "Facing issue while updating password please try again",
-                    details: e.message
-                });
-            }
-}
+      // Find user
+      let userFound = await userModel.findOne({ email });
+      if (!userFound) {
+          return res.status(400).json({
+              error: "No user found with this email"
+          });
+      }
+
+      // ✅ HASH THE PASSWORD BEFORE SAVING
+      const hashedPassword = await argon2.hash(newPassword);
+
+      // Update password with hashed version
+      await userModel.updateOne(
+          { email }, 
+          {
+              $set: {
+                  password: hashedPassword
+              }
+          }
+      );
+
+      return res.status(200).json({
+          message: "Password updated successfully"
+      });
+
+  } catch (e) {
+      console.log(e.message);
+      return res.status(500).json({
+          error: "Facing issue while updating password please try again",
+          details: e.message
+      });
+  }
+};
 
 
 

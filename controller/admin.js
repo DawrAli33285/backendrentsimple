@@ -1591,33 +1591,54 @@ module.exports.loginAdmin = async (req, res) => {
 
 
 
-module.exports.resetAdmin=async(req,res)=>{
-    let {...data}=req.body;
-    try{
-let emailCorrect=await adminModel.findOne({email:data.email})
-if(!emailCorrect){
-    return res.status(400).json({
-        error:"No admin with this email found"
-    })
-}
+module.exports.resetAdmin = async (req, res) => {
+  let { email, password } = req.body;
+  
+  try {
+      // Validate input
+      if (!email || !password) {
+          return res.status(400).json({
+              error: "Email and password are required"
+          });
+      }
 
+      // Validate password length
+      if (password.length < 6) {
+          return res.status(400).json({
+              error: "Password must be at least 6 characters"
+          });
+      }
 
-await adminModel.findByIdAndUpdate(emailCorrect._id,{
-    $set:{
-        password:data.password
-    }
-})
+      // Find admin
+      let emailCorrect = await adminModel.findOne({ email });
+      if (!emailCorrect) {
+          return res.status(400).json({
+              error: "No admin with this email found"
+          });
+      }
 
-return res.status(200).json({
-    message:"Password reseted sucessfully"
-})
-    }catch(e){
-console.log(e.message)
-return res.status(400).json({
-    error:"Error while creating admin"
-})
-    }
-}
+      // ✅ HASH THE PASSWORD BEFORE SAVING
+      const hashedPassword = await argon2.hash(password);
+
+      // Update password with hashed version
+      await adminModel.findByIdAndUpdate(emailCorrect._id, {
+          $set: {
+              password: hashedPassword
+          }
+      });
+
+      return res.status(200).json({
+          message: "Password reset successfully"
+      });
+
+  } catch (e) {
+      console.log(e.message);
+      return res.status(500).json({
+          error: "Error while resetting admin password",
+          details: e.message
+      });
+  }
+};
 
 
 
@@ -2036,7 +2057,7 @@ module.exports.adminsupportsendmessage=async(req,res)=>{
           service: 'gmail',
           auth: {
             user: 'rentsimple159@gmail.com', 
-            pass: 'hfxiijdonfzfgmhp" 
+            pass: 'hfxiijdonfzfgmhp' 
           }
         });
   
