@@ -480,7 +480,7 @@ module.exports.updatePaymentMethod = async(req, res) => {
     const endpointSecret = "whsec_1QTQ8XtkP0rFEVQbyWj282ebsc1WArsZ";
     // const endpointSecret = "whsec_b82d718fbae44ab38035f9ce59915a1c5c7870d001c5d90f38cab27b8e52a15c";
     const sig = req.headers['stripe-signature'];
-
+console.log("WEBHOOK IS")
     let event;
     
     try {
