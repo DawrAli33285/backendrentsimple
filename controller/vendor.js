@@ -23,8 +23,8 @@ const generateToken = (id) => {
     try {
       const { name, email, mobile, password, businessName } = req.body;
       const stripe = require('stripe')(process.env.STRIPE_LIVE);
-  
-    
+  console.log("STRIPE KEY")
+    console.log(process.env.STRIPE_LIVE)
       if (!name || !email || !mobile || !password) {
         return res.status(400).json({ error: 'Please provide all required fields' });
       }
